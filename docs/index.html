@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1c1a17">
+<title>TBS CROSS DIG with Bloomberg</title>
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#1c1a17;--sub:#6f6a62;--line:#e4dfd6;--accent:#b4532a;--bar:#1c1a17;--barink:#f6f3ee}
+@media (prefers-color-scheme:dark){:root{--bg:#141311;--card:#1f1d1a;--ink:#ece8e1;--sub:#9d978d;--line:#2e2b27;--accent:#e0875c;--bar:#26231f;--barink:#ece8e1}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif;padding-bottom:230px}
+header{padding:28px 16px 12px;max-width:720px;margin:auto}
+h1{font-size:22px;margin:0}
+header p{margin:4px 0 0;color:var(--sub);font-size:13px}
+.tabs{display:flex;gap:8px;margin-top:14px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ul{list-style:none;margin:0 auto;padding:0 16px;max-width:720px}
+li{display:flex;gap:12px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;cursor:pointer;align-items:center}
+li.now{border-color:var(--accent)}
+li.done{opacity:.5}
+li img{width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none;background:var(--line)}
+li .t{font-size:14px;font-weight:600;line-height:1.35}
+li .m{font-size:12px;color:var(--sub);margin-top:4px}
+.prog{height:3px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+.sub{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.sub a,.sub button{font-size:13px;border-radius:8px;padding:7px 12px;border:1px solid var(--accent);color:var(--accent);background:none;text-decoration:none}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--bar);color:var(--barink);padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:none}
+#bar .in{max-width:720px;margin:auto}
+#np{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#seek{width:100%;margin:10px 0 2px;accent-color:var(--accent)}
+.times{display:flex;justify-content:space-between;font-size:11px;opacity:.7;font-variant-numeric:tabular-nums}
+.ctl{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:6px}
+.ctl button{background:none;border:0;color:inherit;font-size:15px;padding:6px}
+#pp{font-size:30px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff}
+#rate{border:1px solid currentColor;border-radius:999px;padding:3px 10px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>TBS CROSS DIG with Bloomberg</h1>
+  <p>再生位置は自動で保存されます</p>
+  <div class="sub"><button id="copy">フィードURLをコピー</button></div>
+  <div class="tabs"><button data-f="all" class="on">すべて</button><button data-f="unplayed">未再生</button></div>
+</header>
+<ul id="list"></ul>
+<div id="bar"><div class="in">
+  <div id="np"></div>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+  <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="ctl">
+    <button id="back">↺15</button>
+    <button id="pp">▶︎</button>
+    <button id="fwd">30↻</button>
+    <button id="rate">1.0×</button>
+  </div>
+</div></div>
+<audio id="a" preload="metadata"></audio>
+<script>
+const EPS = [{"id": "lQzl7oRrZ5I", "title": "【日本単独で勝てない“米中2強”に連合で挑む】「AI主権を守る」元仏大統領府AI特使／NVIDIAも重視／アメリカ製AI“利用停止”に備え／OpenAI・アンソロピック依存は危険【1on1 Tech】", "upload_date": "20261201", "duration": 2108, "thumbnail": "https://i.ytimg.com/vi/lQzl7oRrZ5I/maxresdefault.jpg", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-lQzl7oRrZ5I.m4a"}, {"id": "3TqO9XrmXx0", "title": "【日本のインフレ予想「2%割れ」の意味】エコノミスト末廣徹／植田総裁はAI株安も“ひるまず\"利上げか／「条件付き」タカ派2人の論理／“構造変化\"は原油＆円安で7割説明できる【The Priority】", "upload_date": "20261130", "duration": 2716, "thumbnail": "https://i.ytimg.com/vi/3TqO9XrmXx0/maxresdefault.jpg", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-3TqO9XrmXx0.m4a"}, {"id": "0RhOLwlM-ko", "title": "【柳沢正史「“睡眠量”は質でカバーできない」】「無自覚な寝不足」の3つのサイン／睡眠≠休み時間「脳のメンテナンス」／生産性上げたいなら寝ろ／睡眠にゴールデンタイムはない【Human Insight】", "upload_date": "20261130", "duration": 2880, "thumbnail": "https://i.ytimg.com/vi_webp/0RhOLwlM-ko/maxresdefault.webp", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-0RhOLwlM-ko.m4a"}, {"id": "R9Km9GKcd80", "title": "【ジェンスン・フアン】AIブームは「まだ成長過程」／中国は「敵ではない」／トランプ氏を「短縮ダイヤルに」／「娘を後継にするつもりない」／巨大テックの自主規制を支持／米国チップでも「AI主権」は成立する", "upload_date": "20261129", "duration": 2710, "thumbnail": "https://i.ytimg.com/vi_webp/R9Km9GKcd80/maxresdefault.webp", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-R9Km9GKcd80.m4a"}, {"id": "lqnduP2SWQw", "title": "【西加奈子×棚橋弘至 リングで語る“物語の力”】「東京ブックファイト」Page Turners公開収録／文芸評論家・三宅香帆／小説は決めずに書く／プロレスは“ストーリーのぶつけ合い”／人生を変えた一冊", "upload_date": "20261129", "duration": 2450, "thumbnail": "https://i.ytimg.com/vi_webp/lqnduP2SWQw/maxresdefault.webp", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-lqnduP2SWQw.m4a"}, {"id": "ERz0Tb2XY24", "title": "【袋に入れるだけでも「立派なお弁当」】長谷川あかり・作るか買うかは昼に求める\"価値\"で決める／安さだけでなく時間と夏の衛生も考える／弁当は炭水化物・タンパク質・ビタミンの3枠で考える【信じられる料理】", "upload_date": "20261128", "duration": 1521, "thumbnail": "https://i.ytimg.com/vi_webp/ERz0Tb2XY24/maxresdefault.webp", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-ERz0Tb2XY24.m4a"}, {"id": "iOL9gzoQxwI", "title": "【スペイン総選挙】「欧州左派の旗手」退陣か／極右Voxが躍進？／列車事故で与党劣勢／線路のメンテ費用はフランス・ドイツの半分以下／ヨーロッパ“右傾化ドミノ”の引き金に？", "upload_date": "20261128", "duration": 332, "thumbnail": "https://i.ytimg.com/vi_webp/iOL9gzoQxwI/maxresdefault.webp", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-iOL9gzoQxwI.m4a"}, {"id": "EwEPsgJfsnk", "title": "【北朝鮮は\"見返りが足りない\"とロシアに不満か】防衛研究所・兵頭慎治／米中ロ会談でプーチン氏が狙った “核大国\"の印象／日ロ関係は\"日本の態度次第\"／戦場はバルト海・地中海へ\"水平に\"拡大【1on1】", "upload_date": "20261127", "duration": 2616, "thumbnail": "https://i.ytimg.com/vi/EwEPsgJfsnk/maxresdefault.jpg", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-EwEPsgJfsnk.m4a"}, {"id": "j2JKypMhaKE", "title": "【ノーベル物理学賞：『アイスキューブ実験』の全貌】南極で深さ2.５キロの穴を熱湯で86か所掘り5160個の検出器を埋め高エネルギー宇宙ニュートリノを観測／千葉大学・石原安野【ULTRASCIENCE】", "upload_date": "20261127", "duration": 3045, "thumbnail": "https://i.ytimg.com/vi_webp/j2JKypMhaKE/maxresdefault.webp", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-j2JKypMhaKE.m4a"}, {"id": "Z17N00Pc41A", "title": "【AIの新ルール「データが引用される度に課金」】権利元に収益還元する「出典明記」／1再生“数銭”で巨額の収益生むSpotifyに続け／IKEA・H&Mの北欧に学ぶ「国産AI」の必要性【1on1】", "upload_date": "20261126", "duration": 2410, "thumbnail": "https://i.ytimg.com/vi/Z17N00Pc41A/maxresdefault.jpg", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-Z17N00Pc41A.m4a"}, {"id": "lvugx1Bru4g", "title": "【GPTの源流を築いた「現代AIの父」が語る未来】超知能AIの興味は「競合のAI」と「宇宙」／「ターミネーターとは違う」ロボットに人類滅ぼす理由なし／ユルゲン・シュミットフーバー【1on1 Tech】", "upload_date": "20261125", "duration": 2661, "thumbnail": "https://i.ytimg.com/vi_webp/lvugx1Bru4g/maxresdefault.webp", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-lvugx1Bru4g.m4a"}, {"id": "9VoTL1nLmxY", "title": "【NVIDIA急反発も\"はしゃげない\"理由】エコノミスト末廣徹／FRBが望むのは\"暴落\"でなく\"調整\"／インフレ予想は「利下げ」水準に／\"緩和の議論\" 来春に前倒しか【The Priority】", "upload_date": "20261124", "duration": 2874, "thumbnail": "https://i.ytimg.com/vi/9VoTL1nLmxY/maxresdefault.jpg", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-9VoTL1nLmxY.m4a"}, {"id": "fNm4HZ3l5NY", "title": "【目的は利益の独占か？安全保障か？】Claudeを解剖「黒塗りの報告書」／ジェンスン・フアンと真逆の思想／アンソロピック上場「時価総額世界一も可能」今井翔太／「リーマン予想」証明か【AI QUEST】", "upload_date": "20261124", "duration": 4688, "thumbnail": "https://i.ytimg.com/vi/fNm4HZ3l5NY/maxresdefault.jpg", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-fNm4HZ3l5NY.m4a"}, {"id": "BParvh_sqW8", "title": "【NVIDIAジェンスン・フアン氏がCEOに舞い戻った】「復帰はない」取締役会一転の理由は「トランプの介入」／“革ジャン”不在が安全保障リスク？／アンソロピックは戦々恐々／今井翔太【AI QUEST】", "upload_date": "20261124", "duration": 1111, "thumbnail": "https://i.ytimg.com/vi_webp/BParvh_sqW8/maxresdefault.webp", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-BParvh_sqW8.m4a"}, {"id": "2fZQAGHoyHc", "title": "【頑張って寝るのはもうやめよう】不眠症3万人調査でわかった“薬より効く”治療法が今年から保険適用開始／眠れないなら無理に眠らなくていい「不眠の認知行動療法（CBT-I）」【1on1 Health】", "upload_date": "20261123", "duration": 3026, "thumbnail": "https://i.ytimg.com/vi/2fZQAGHoyHc/maxresdefault.jpg", "url": "https://wtkn1140-collab.github.io/tbs-bloomberg-podcast-audio/ep-2fZQAGHoyHc.m4a"}];
+const FEED = 'https://wtkn1140-collab.github.io/tbs-bloomberg-podcast/feed.xml';
+document.getElementById('copy').onclick = async ev => {
+  try{ await navigator.clipboard.writeText(FEED); ev.target.textContent = 'コピーしました'; }
+  catch(e){ prompt('このURLをポッドキャストアプリに登録', FEED); }
+};
+const a = document.getElementById('a'), list = document.getElementById('list');
+const RATES = [1, 1.25, 1.5, 1.75, 2];
+let cur = null, filter = 'all';
+
+function load(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+let pos = load('pos', {}), done = load('done', {}), rate = load('rate', 1);
+
+function fmt(s){ s = Math.floor(s||0); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = String(s%60).padStart(2,'0');
+  return h ? `${h}:${String(m).padStart(2,'0')}:${x}` : `${m}:${x}`; }
+function date(d){ return d ? `${d.slice(0,4)}/${d.slice(4,6)}/${d.slice(6)}` : ''; }
+
+function render(){
+  list.innerHTML = '';
+  EPS.filter(e => filter === 'all' || !done[e.id]).forEach(e => {
+    const li = document.createElement('li');
+    li.className = (cur && cur.id === e.id ? 'now ' : '') + (done[e.id] ? 'done' : '');
+    const p = done[e.id] ? 100 : Math.min(100, (pos[e.id]||0) / (e.duration||1) * 100);
+    const left = done[e.id] ? '再生済み' : pos[e.id] ? `残り ${fmt(e.duration - pos[e.id])}` : fmt(e.duration);
+    li.innerHTML = `<img loading="lazy" src="${e.thumbnail}" alt=""><div style="min-width:0;flex:1">
+      <div class="t"></div><div class="m">${date(e.upload_date)}・${left}</div>
+      <div class="prog"><i style="width:${p}%"></i></div></div>`;
+    li.querySelector('.t').textContent = e.title;
+    li.onclick = () => play(e);
+    list.appendChild(li);
+  });
+}
+
+function play(e){
+  if (cur && cur.id === e.id){ a.paused ? a.play() : a.pause(); return; }
+  cur = e;
+  a.src = e.url;
+  a.playbackRate = rate;
+  const start = done[e.id] ? 0 : (pos[e.id] || 0);
+  a.addEventListener('loadedmetadata', () => { a.currentTime = start; a.playbackRate = rate; }, {once:true});
+  a.play();
+  document.getElementById('bar').style.display = 'block';
+  document.getElementById('np').textContent = e.title;
+  if ('mediaSession' in navigator){
+    navigator.mediaSession.metadata = new MediaMetadata({title: e.title, artist: 'TBS CROSS DIG with Bloomberg',
+      artwork: [{src: e.thumbnail, sizes: '480x360', type: 'image/jpeg'}]});
+  }
+  render();
+}
+
+let lastSave = 0;
+a.addEventListener('timeupdate', () => {
+  if (!cur) return;
+  document.getElementById('cur').textContent = fmt(a.currentTime);
+  document.getElementById('dur').textContent = fmt(a.duration);
+  document.getElementById('seek').value = a.duration ? a.currentTime / a.duration * 1000 : 0;
+  if (Date.now() - lastSave > 5000){ pos[cur.id] = a.currentTime; save('pos', pos); lastSave = Date.now(); }
+});
+a.addEventListener('pause', () => { if (cur){ pos[cur.id] = a.currentTime; save('pos', pos); render(); } });
+a.addEventListener('play', () => document.getElementById('pp').textContent = '❚❚');
+a.addEventListener('pause', () => document.getElementById('pp').textContent = '▶︎');
+a.addEventListener('ended', () => {
+  done[cur.id] = true; delete pos[cur.id]; save('done', done); save('pos', pos);
+  const next = EPS.slice(0, EPS.findIndex(e => e.id === cur.id)).reverse().find(e => !done[e.id]);
+  next ? play(next) : render();
+});
+
+const skip = s => a.currentTime = Math.max(0, Math.min(a.duration || 0, a.currentTime + s));
+document.getElementById('pp').onclick = () => a.paused ? a.play() : a.pause();
+document.getElementById('back').onclick = () => skip(-15);
+document.getElementById('fwd').onclick = () => skip(30);
+document.getElementById('seek').oninput = ev => { if (a.duration) a.currentTime = ev.target.value / 1000 * a.duration; };
+const rateBtn = document.getElementById('rate');
+rateBtn.textContent = rate.toFixed(2).replace(/0$/,'') + '×';
+rateBtn.onclick = () => { rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; a.playbackRate = rate; save('rate', rate);
+  rateBtn.textContent = rate.toFixed(2).replace(/0$/,'') + '×'; };
+if ('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('seekbackward', () => skip(-15));
+  navigator.mediaSession.setActionHandler('seekforward', () => skip(30));
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  filter = b.dataset.f; render();
+});
+render();
+</script>
+</body>
+</html>
